@@ -558,6 +558,7 @@ class Store[_T: Mapping[str, Any] | Sequence[Any]]:
             self._private,
             encoder=self._encoder,
             atomic_writes=self._atomic_writes,
+            sort_keys=True,
         )
 
     async def _async_migrate_func(self, old_major_version, old_minor_version, old_data):

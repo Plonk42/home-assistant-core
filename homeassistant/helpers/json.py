@@ -160,6 +160,15 @@ def _orjson_bytes_default_encoder(data: Any) -> bytes:
     )
 
 
+def _orjson_bytes_default_encoder_sorted(data: Any) -> bytes:
+    """JSON encoder that uses orjson with hass defaults, sorted keys, and returns bytes."""
+    return orjson.dumps(
+        data,
+        option=orjson.OPT_INDENT_2 | orjson.OPT_NON_STR_KEYS | orjson.OPT_SORT_KEYS,
+        default=json_encoder_default,
+    )
+
+
 def save_json(
     filename: str,
     data: list | dict,
@@ -167,6 +176,7 @@ def save_json(
     *,
     encoder: type[json.JSONEncoder] | None = None,
     atomic_writes: bool = False,
+    sort_keys: bool = False,
 ) -> None:
     """Save JSON data to a file."""
     dump: Callable[[Any], Any]
@@ -179,11 +189,16 @@ def save_json(
             # default JSONEncoder, we use the slow path of json.dumps
             mode = "w"
             dump = json.dumps
-            json_data: str | bytes = json.dumps(data, indent=2, cls=encoder)
+            json_data: str | bytes = json.dumps(
+                data, indent=2, cls=encoder, sort_keys=sort_keys
+            )
         else:
             mode = "wb"
             dump = _orjson_default_encoder
-            json_data = _orjson_bytes_default_encoder(data)
+            if sort_keys:
+                json_data = _orjson_bytes_default_encoder_sorted(data)
+            else:
+                json_data = _orjson_bytes_default_encoder(data)
     except TypeError as error:
         formatted_data = format_unserializable_data(
             find_paths_unserializable_data(data, dump=dump)
